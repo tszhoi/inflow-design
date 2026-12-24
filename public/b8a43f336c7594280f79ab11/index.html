@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Private page</title>
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+</head><body style="margin:0">
+<style id="ls">#lock{min-height:100dvh;display:grid;place-items:center;background:#124653;color:#fff;font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;padding:16px}
+#lock *{box-sizing:border-box}#lock form{width:min(360px,100%)}#lock h1{font-size:32px;font-weight:900;line-height:1.05;margin:0 0 18px}
+#lock input[type=password]{display:block;width:100%;height:50px;margin:6px 0 12px;border:0;border-radius:6px;padding:0 14px;font:inherit;font-size:17px;background:#fff;color:#10262d}
+#lock .r{display:flex;gap:10px;align-items:center;min-height:44px}#lock .r input{width:20px;height:20px;accent-color:#f3b816}
+#lock button{width:100%;height:50px;margin-top:8px;border:0;border-radius:6px;background:#f3b816;color:#10262d;font:inherit;font-weight:700;cursor:pointer}#lock :focus-visible{outline:3px solid #f3b816;outline-offset:2px}#lock p{min-height:24px;margin:12px 0 0}</style>
+<main id="lock"><form><h1>Enter the password</h1><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<label class="r"><input id="rem" type="checkbox" checked>Remember on this device</label><button>Open</button><p id="msg" role="status"></p></form></main>
+<script>
+(()=>{
+const SALT="kCEpKmUXqSv+7F/V2zgNxg==",IT=600000,b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt()),enc=new TextEncoder,$=i=>document.getElementById(i),K="pk-"+SALT.slice(0,6);
+let key;const wait={};
+const get=async n=>{const r=await fetch(n+".bin");if(!r.ok)throw Error("net");return new Uint8Array(await r.arrayBuffer())};
+const dec=async(n,b)=>crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12),additionalData:enc.encode(n)},key,b.slice(12));
+const json=async n=>JSON.parse(new TextDecoder().decode(await dec(n,await get(n))));
+const img=n=>wait[n]??=get(n).then(b=>dec(n,b)).then(d=>document.documentElement.style.setProperty("--"+n,`url(${URL.createObjectURL(new Blob([d],{type:"image/webp"}))})`)).catch(()=>{delete wait[n]});
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);img(e.target.dataset.g)}},{rootMargin:"600px"});
+const watch=el=>{io.disconnect();for(const x of document.querySelectorAll("[data-g]"))if(!wait[x.dataset.g])io.observe(x)};
+const open=async raw=>{key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);const a=await json("app");
+  document.title=a.title;$("ls").remove();document.body.removeAttribute("style");document.body.innerHTML=a.html;window.X={json,img,watch};const s=document.createElement("script");s.textContent=a.js;document.body.append(s)};
+document.querySelector("form").onsubmit=async e=>{e.preventDefault();$("msg").textContent="Opening…";
+  try{if(!crypto.subtle)throw Error("old");const m=await crypto.subtle.importKey("raw",enc.encode($("pw").value.trim().toLowerCase()),"PBKDF2",false,["deriveBits"]);
+    const raw=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(SALT),iterations:IT},m,256),rem=$("rem").checked;await open(raw);
+    if(rem)try{localStorage.setItem(K,btoa(String.fromCharCode(...new Uint8Array(raw))))}catch{}
+  }catch(x){if($("msg"))$("msg").textContent=x.name==="OperationError"?"That password didn’t work. Check it and try again.":x.message==="old"?"This browser can’t open the page. Try Safari or Chrome.":"The page didn’t load. Check your connection and try again."}};
+let k;try{k=localStorage.getItem(K)}catch{}if(k)open(b64(k)).catch(()=>{});
+})();
+</script></body></html>
